@@ -35,7 +35,7 @@ def _load_rows(raw: list[list[str]]) -> list[RunLogRow]:
 
 # Sort order within the Current Status tab -- anything that needs a look
 # floats to the top; healthy jobs sink to the bottom.
-_FLAG_SORT_ORDER = {"FAILED": 0, "OVERDUE": 1, "NO DATA": 2, "OK": 3}
+_FLAG_SORT_ORDER = {"FAILED": 0, "OVERDUE": 1, "WARNING": 2, "NO DATA": 3, "OK": 4}
 
 _HEADER_ROW = ["job_name", "job_type", "reference_time", "last_status", "flag", "detail", "checked_at"]
 
@@ -47,9 +47,9 @@ def main() -> None:
     checked_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
     results = [compute_status(spec, rows, now) for spec in JOBS.values()]
-    results.sort(key=lambda r: (_FLAG_SORT_ORDER.get(r.flag, 4), r.job_name))
+    results.sort(key=lambda r: (_FLAG_SORT_ORDER.get(r.flag, 5), r.job_name))
 
-    flagged = [r for r in results if r.flag in ("OVERDUE", "FAILED")]
+    flagged = [r for r in results if r.flag in ("OVERDUE", "FAILED", "WARNING")]
     if flagged:
         headline = f"⚠ {len(flagged)} job(s) need attention — checked {checked_at}"
         headline_color = {"red": 0.96, "green": 0.80, "blue": 0.80}

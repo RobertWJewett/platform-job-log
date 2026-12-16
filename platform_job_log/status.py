@@ -43,7 +43,7 @@ class JobStatus:
     job_type: str
     reference_time: str  # expected_at (scheduled) or last success time (frequent)
     last_status: str
-    flag: str  # "OK", "OVERDUE", "FAILED", "NO DATA"
+    flag: str  # "OK", "OVERDUE", "FAILED", "WARNING", "NO DATA"
     detail: str
 
 
@@ -68,6 +68,9 @@ def compute_scheduled_status(spec: JobSpec, rows: list[RunLogRow], now: datetime
 
     if latest.status.lower() == "failed":
         return JobStatus(spec.name, spec.job_type, latest.expected_at, latest.status, "FAILED", latest.notes)
+
+    if latest.status.lower() == "warning":
+        return JobStatus(spec.name, spec.job_type, latest.expected_at, latest.status, "WARNING", latest.notes)
 
     return JobStatus(spec.name, spec.job_type, latest.expected_at, latest.status, "OK", "")
 

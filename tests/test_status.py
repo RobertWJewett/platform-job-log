@@ -102,3 +102,11 @@ def test_frequent_ignores_failed_rows_when_looking_for_last_success():
     now = datetime(2026, 9, 6, 15, 0, tzinfo=timezone.utc)  # 2hr since last SUCCESS, business hours
     result = compute_status(FREQUENT, rows, now)
     assert result.flag == "OVERDUE"
+
+
+def test_scheduled_warning_flag():
+    rows = [row(job_name="nightly-thing", expected_at="2026-09-06T03:00:00Z",
+                completion_time="2026-09-06T03:05:00Z", status="warning", notes="2 items need a look")]
+    now = datetime(2026, 9, 6, 4, 0, tzinfo=timezone.utc)
+    result = compute_status(SCHEDULED, rows, now)
+    assert result.flag == "WARNING" and result.detail == "2 items need a look"
