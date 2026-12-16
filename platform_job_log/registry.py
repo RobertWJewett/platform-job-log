@@ -223,6 +223,14 @@ JOBS: dict[str, JobSpec] = {
               "Weekdays only (already excludes Sat+Sun). Registered under the scheduler job name "
               "(Cloud Run Job resource is 'clio-sync-job').",
     ),
+    "daily-status-digest": JobSpec(
+        name="daily-status-digest",
+        job_type="scheduled",
+        cron="0 7 * * *",
+        timezone="America/Chicago",
+        notes="The single daily status email (rc-webhook-listener /daily-digest): problems, items to review, "
+              "healthy jobs, read from this Run Log.",
+    ),
     "ad-attribution-nightly": JobSpec(
         name="ad-attribution-nightly",
         job_type="scheduled",
