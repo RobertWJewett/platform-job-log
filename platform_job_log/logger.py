@@ -14,6 +14,24 @@ from platform_job_log import config
 from platform_job_log.registry import JOBS
 from platform_job_log.sheets_client import worksheet
 
+_RETRY_STATUSES = {409, 429, 500, 502, 503}
+
+
+def _retrying(fn, attempts: int = 5):
+    """Run fn(); retry with backoff on transient Sheets errors (409 'aborted' under concurrent writers,
+    429 quota, 5xx). Many jobs fire in the same minute, so contention is routine, not exceptional."""
+    import random
+    import time
+    for i in range(attempts):
+        try:
+            return fn()
+        except Exception as exc:
+            code = getattr(getattr(exc, "response", None), "status_code", None)
+            if code not in _RETRY_STATUSES or i == attempts - 1:
+                raise
+            time.sleep(min(2 ** i, 8) + random.random())
+
+
 _UPDATED_RANGE_ROW_RE = re.compile(r"![A-Z]+(\d+)")
 
 
@@ -36,7 +54,7 @@ def _appended_row_number(append_response: dict) -> int:
     return int(match.group(1))
 
 
-def log_run_start(job_name: str) -> int | None:
+def _log_run_start_impl(job_name: str) -> int | None:
     """For a 'scheduled' job: finds today's pre-seeded expected row for this job
     (nearest expected_at <= now with no actual_start yet) and writes actual_start.
     Returns that row's 1-based sheet row number to pass to log_run_complete, or
@@ -88,6 +106,13 @@ def log_run_start(job_name: str) -> int | None:
         ws.update_cell(best_row_idx, actual_start_col + 1, _now_iso())
         return best_row_idx
     except Exception:
+        raise
+
+
+def log_run_start(job_name: str) -> int | None:
+    try:
+        return _retrying(lambda: _log_run_start_impl(job_name))
+    except Exception:
         print(f"platform_job_log: log_run_start failed for {job_name}: {traceback.format_exc()}", flush=True)
         return None
 
@@ -104,7 +129,7 @@ def _find_last_success_row(ws, job_name: str, name_col: int, status_col: int) ->
     return last
 
 
-def log_run_complete(job_name: str, status: str, notes: str = "", row_ref: int | None = None) -> None:
+def _log_run_complete_impl(job_name: str, status: str, notes: str = "", row_ref: int | None = None) -> None:
     """Marks completion on the row `row_ref` (from log_run_start), or appends a
     fresh row if row_ref is None -- the normal path for a 'scheduled' job with
     no pre-seeded row found.
@@ -142,6 +167,14 @@ def log_run_complete(job_name: str, status: str, notes: str = "", row_ref: int |
                 return
 
         ws.append_row([job_name, job_type, "", now, now, status, notes])
+    except Exception:
+        raise
+
+
+def log_run_complete(job_name: str, status: str, notes: str = "", row_ref: int | None = None) -> None:
+    """See _log_run_complete_impl. Retries transient Sheets errors; never raises."""
+    try:
+        _retrying(lambda: _log_run_complete_impl(job_name, status, notes, row_ref))
     except Exception:
         print(f"platform_job_log: log_run_complete failed for {job_name}: {traceback.format_exc()}", flush=True)
 

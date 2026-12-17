@@ -88,13 +88,6 @@ JOBS: dict[str, JobSpec] = {
         timezone="UTC",
         notes="Renews the Microsoft Graph mailbox-change subscription every 2 days (subscriptions expire).",
     ),
-    "nightly-lm-duplicate-check": JobSpec(
-        name="nightly-lm-duplicate-check",
-        job_type="scheduled",
-        cron="0 7 * * 0-5",
-        timezone="America/Chicago",
-        notes="Nightly Lawmatics duplicate-contact/matter scan. Skips Saturdays.",
-    ),
     "calendly-filing-digest-nightly": JobSpec(
         name="calendly-filing-digest-nightly",
         job_type="scheduled",

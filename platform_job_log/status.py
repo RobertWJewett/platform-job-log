@@ -59,6 +59,17 @@ def compute_scheduled_status(spec: JobSpec, rows: list[RunLogRow], now: datetime
     expected_dt = _parse(latest.expected_at)
 
     if not latest.completion_time:
+        # A job whose log_run_start could not link to this expected row (Sheets contention) still logs a
+        # standalone completed row (no expected_at). Accept it if it started near the expected time.
+        for r in rows:
+            if (r.job_name == spec.name and not r.expected_at and r.completion_time
+                    and _parse(r.actual_start or r.completion_time) is not None
+                    and expected_dt - timedelta(minutes=5) <= _parse(r.actual_start or r.completion_time) <= expected_dt + timedelta(hours=6)):
+                if r.status.lower() == "failed":
+                    return JobStatus(spec.name, spec.job_type, latest.expected_at, r.status, "FAILED", r.notes)
+                if r.status.lower() == "warning":
+                    return JobStatus(spec.name, spec.job_type, latest.expected_at, r.status, "WARNING", r.notes)
+                return JobStatus(spec.name, spec.job_type, latest.expected_at, r.status, "OK", "")
         if now > expected_dt + _SCHEDULED_GRACE:
             return JobStatus(
                 spec.name, spec.job_type, latest.expected_at, "",

@@ -115,3 +115,11 @@ def test_scheduled_warning_flag():
 def test_event_type_never_flagged():
     spec = JobSpec(name="evts", job_type="event")
     assert compute_status(spec, [], datetime(2026, 9, 6, tzinfo=timezone.utc)).flag == "OK"
+
+
+def test_scheduled_unlinked_completion_row_counts():
+    rows = [row(job_name="nightly-thing", expected_at="2026-09-06T03:00:00Z"),
+            row(job_name="nightly-thing", actual_start="2026-09-06T03:01:00Z",
+                completion_time="2026-09-06T03:01:05Z", status="success")]
+    now = datetime(2026, 9, 6, 5, 0, tzinfo=timezone.utc)
+    assert compute_status(SCHEDULED, rows, now).flag == "OK"
