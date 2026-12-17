@@ -24,7 +24,8 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class JobSpec:
     name: str
-    job_type: str  # "scheduled" or "frequent"
+    job_type: str  # "scheduled", "frequent", or "event" (no run schedule: just a bucket for
+    # warning/failed items other code reports; never flagged OVERDUE, only surfaced in the daily digest)
     cron: str | None = None  # required for "scheduled"
     timezone: str = "UTC"  # timezone the cron expression is defined in
     gap_minutes: int = 60  # "frequent" only: flag if no success within this long
@@ -222,6 +223,12 @@ JOBS: dict[str, JobSpec] = {
         notes="Nightly Clio matters -> Firestore sync (clio_matters + phone/email/cause reverse indexes). "
               "Weekdays only (already excludes Sat+Sun). Registered under the scheduler job name "
               "(Cloud Run Job resource is 'clio-sync-job').",
+    ),
+    "email-processor-events": JobSpec(
+        name="email-processor-events",
+        job_type="event",
+        notes="Non-critical alerts from the email-processor service (admin/diagnostic emails, Calendly "
+              "give-ups, job failures) routed to the daily digest instead of emailing immediately.",
     ),
     "daily-status-digest": JobSpec(
         name="daily-status-digest",

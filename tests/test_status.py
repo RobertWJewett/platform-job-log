@@ -110,3 +110,8 @@ def test_scheduled_warning_flag():
     now = datetime(2026, 9, 6, 4, 0, tzinfo=timezone.utc)
     result = compute_status(SCHEDULED, rows, now)
     assert result.flag == "WARNING" and result.detail == "2 items need a look"
+
+
+def test_event_type_never_flagged():
+    spec = JobSpec(name="evts", job_type="event")
+    assert compute_status(spec, [], datetime(2026, 9, 6, tzinfo=timezone.utc)).flag == "OK"

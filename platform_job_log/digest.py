@@ -53,6 +53,8 @@ def build_digest(rows: list[RunLogRow], now: datetime | None = None) -> tuple[st
 
     # 1. Computed health per registered job (catches jobs that never ran).
     for spec in JOBS.values():
+        if spec.job_type == "event":
+            continue
         st = compute_status(spec, rows, now)
         if st.flag in ("OVERDUE", "NO DATA"):
             problems.append(f"{spec.name}: {st.flag} - {st.detail}")
@@ -91,7 +93,8 @@ def build_digest(rows: list[RunLogRow], now: datetime | None = None) -> tuple[st
     else:
         subject = f"[Daily Status] ✅ All clear - {local}"
 
-    lines = [f"Daily status for {local}: {len(ok_names)} of {len(JOBS)} jobs healthy.", ""]
+    n_jobs = len([j for j in JOBS.values() if j.job_type != "event"])
+    lines = [f"Daily status for {local}: {len(ok_names)} of {n_jobs} jobs healthy.", ""]
     if problems:
         lines += ["PROBLEMS"] + [f"  - {p}" for p in problems] + [""]
     if warnings:

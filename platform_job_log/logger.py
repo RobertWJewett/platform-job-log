@@ -144,3 +144,9 @@ def log_run_complete(job_name: str, status: str, notes: str = "", row_ref: int |
         ws.append_row([job_name, job_type, "", now, now, status, notes])
     except Exception:
         print(f"platform_job_log: log_run_complete failed for {job_name}: {traceback.format_exc()}", flush=True)
+
+
+def log_event(job_name: str, text: str, status: str = "warning") -> None:
+    """Report a one-off item (not a job run) to the daily digest. `job_name` should be a registered
+    job_type="event" bucket, e.g. "email-processor-events". Never raises."""
+    log_run_complete(job_name, status, text[:500])

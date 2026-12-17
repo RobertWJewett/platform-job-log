@@ -101,6 +101,8 @@ def compute_frequent_status(spec: JobSpec, rows: list[RunLogRow], now: datetime)
 
 def compute_status(spec: JobSpec, rows: list[RunLogRow], now: datetime | None = None) -> JobStatus:
     now = now or datetime.now(timezone.utc)
+    if spec.job_type == "event":
+        return JobStatus(spec.name, spec.job_type, "", "", "OK", "event log (no schedule)")
     if spec.job_type == "scheduled":
         return compute_scheduled_status(spec, rows, now)
     return compute_frequent_status(spec, rows, now)

@@ -46,7 +46,7 @@ def main() -> None:
     now = datetime.now(timezone.utc)
     checked_at = now.strftime("%Y-%m-%dT%H:%M:%SZ")
 
-    results = [compute_status(spec, rows, now) for spec in JOBS.values()]
+    results = [compute_status(spec, rows, now) for spec in JOBS.values() if spec.job_type != "event"]
     results.sort(key=lambda r: (_FLAG_SORT_ORDER.get(r.flag, 5), r.job_name))
 
     flagged = [r for r in results if r.flag in ("OVERDUE", "FAILED", "WARNING")]
