@@ -223,6 +223,12 @@ JOBS: dict[str, JobSpec] = {
         notes="Non-critical alerts from the email-processor service (admin/diagnostic emails, Calendly "
               "give-ups, job failures) routed to the daily digest instead of emailing immediately.",
     ),
+    "ringcentral-reports": JobSpec(
+        name="ringcentral-reports",
+        job_type="event",
+        notes="Daily answer-rate and weekly spam reports from ~/my-automations/ringcentral (launchd on Robert's Mac). "
+              "Results arrive in the daily digest instead of their own emails; full text in ringcentral/reports/.",
+    ),
     "daily-status-digest": JobSpec(
         name="daily-status-digest",
         job_type="scheduled",
