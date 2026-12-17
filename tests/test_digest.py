@@ -48,3 +48,13 @@ def test_missing_run_is_a_problem(monkeypatch):
     rows = [row(job_name="nightly", expected_at="2026-12-16T03:00:00Z")]
     subject, body, n = digest.build_digest(rows, NOW)
     assert "OVERDUE" in body and n >= 1
+
+
+def test_info_rows_listed_but_not_counted(monkeypatch):
+    _jobs(monkeypatch)
+    rows = [row(job_name="nightly", expected_at="2026-12-16T03:00:00Z",
+                completion_time="2026-12-16T03:05:00Z", status="success"),
+            row(job_name="freq", completion_time="2026-12-16T12:55:00Z", status="success"),
+            row(job_name="freq", completion_time="2026-12-16T09:00:00Z", status="info", notes="3 filed")]
+    subject, body, n = digest.build_digest(rows, NOW)
+    assert "All clear" in subject and "FYI" in body and "3 filed" in body and n == 0

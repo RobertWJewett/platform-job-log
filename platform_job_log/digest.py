@@ -49,6 +49,7 @@ def build_digest(rows: list[RunLogRow], now: datetime | None = None) -> tuple[st
 
     problems: list[str] = []
     warnings: list[str] = []
+    infos: list[str] = []
     ok_names: list[str] = []
 
     # 1. Computed health per registered job (catches jobs that never ran).
@@ -79,6 +80,8 @@ def build_digest(rows: list[RunLogRow], now: datetime | None = None) -> tuple[st
                             + ("" if r.job_name not in seen else " (earlier run)"))
         elif status == "warning":
             warnings.append(f"{r.job_name}: {r.notes or 'no notes'} ({when})")
+        elif status == "info":
+            infos.append(f"{r.notes or 'no notes'} ({when})")
 
     # De-duplicate while keeping order.
     problems = list(dict.fromkeys(problems))
@@ -101,6 +104,9 @@ def build_digest(rows: list[RunLogRow], now: datetime | None = None) -> tuple[st
         lines += ["TO REVIEW"] + [f"  - {w}" for w in warnings] + [""]
     if not problems and not warnings:
         lines += ["No problems and nothing to review in the last 24 hours.", ""]
+    infos = list(dict.fromkeys(infos))
+    if infos:
+        lines += ["FYI (no action)"] + [f"  - {i}" for i in infos] + [""]
     lines += ["Healthy: " + (", ".join(sorted(ok_names)) if ok_names else "(none)"), "",
               "Live view: the System Status Google Sheet (Current Status tab)."]
     return subject, "\n".join(lines), attention
