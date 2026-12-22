@@ -103,6 +103,14 @@ JOBS: dict[str, JobSpec] = {
         notes="Daily renewal of Clio Manage webhook subscriptions (no Saturday skip -- webhooks expire "
               "on a fixed clock regardless of maintenance window).",
     ),
+    "clio-deposit-sync": JobSpec(
+        name="clio-deposit-sync",
+        job_type="scheduled",
+        cron="30 6 * * *",
+        timezone="America/Chicago",
+        notes="Clio 'Online payments deposits' YTD PDFs -> IOLTA/OPS tabs of the deposits sheet (email-processor "
+              "/clio-deposit-sync, Cloud Scheduler clio-deposit-sync-daily). Only ?apply=1 runs are logged.",
+    ),
     "stripe-sync": JobSpec(
         name="stripe-sync",
         job_type="scheduled",
