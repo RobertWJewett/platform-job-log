@@ -24,7 +24,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class JobSpec:
     name: str
-    job_type: str  # "scheduled", "frequent", or "event" (no run schedule: just a bucket for
+    job_type: str  # "scheduled", "frequent", "state" (latest report stands), or "event" (no run schedule: just a bucket for
     # warning/failed items other code reports; never flagged OVERDUE, only surfaced in the daily digest)
     cron: str | None = None  # required for "scheduled"
     timezone: str = "UTC"  # timezone the cron expression is defined in
@@ -245,6 +245,11 @@ JOBS: dict[str, JobSpec] = {
         notes="Daily answer-rate and weekly spam reports from ~/my-automations/ringcentral (launchd on Robert's Mac). "
               "Results arrive in the daily digest instead of their own emails; full text in ringcentral/reports/.",
     ),
+    "trust-ledger-tieout": JobSpec(name="trust-ledger-tieout", job_type="state", notes="Daily trust tie-out result."),
+    "trust-ledger-bank-file": JobSpec(name="trust-ledger-bank-file", job_type="state", notes="Bank file received."),
+    "trust-ledger-holidays": JobSpec(name="trust-ledger-holidays", job_type="state", notes="Bank holiday list current."),
+    "trust-tieout-watch": JobSpec(name="trust-tieout-watch", job_type="frequent", gap_minutes=60,
+                                  notes="The check behind the three above, every 15 minutes."),
     "daily-status-digest": JobSpec(
         name="daily-status-digest",
         job_type="scheduled",

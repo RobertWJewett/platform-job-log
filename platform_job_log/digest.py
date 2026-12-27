@@ -71,8 +71,8 @@ def build_digest(rows: list[RunLogRow], now: datetime | None = None) -> tuple[st
     seen = {p.split(":")[0] for p in problems} | {w.split(":")[0] for w in warnings}
     for r in rows:
         t = _row_time(r)
-        if t is None or t < since or r.job_name not in JOBS:
-            continue
+        if t is None or t < since or r.job_name not in JOBS or JOBS[r.job_name].job_type == "state":
+            continue                    # a state job is told by its latest row alone, above
         status = r.status.strip().lower()
         when = t.astimezone(_LOCAL_TZ).strftime("%a %-I:%M %p")
         if status == "failed":

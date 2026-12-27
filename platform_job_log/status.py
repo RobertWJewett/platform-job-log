@@ -110,10 +110,23 @@ def compute_frequent_status(spec: JobSpec, rows: list[RunLogRow], now: datetime)
     return JobStatus(spec.name, spec.job_type, latest.completion_time, latest.status, "OK", "")
 
 
+def compute_state_status(spec: JobSpec, rows: list[RunLogRow]) -> JobStatus:
+    """A "state" job reports how things stand. Its latest row stays true, however old, until a newer one."""
+    mine = [r for r in rows if r.job_name == spec.name and r.completion_time]
+    if not mine:
+        return JobStatus(spec.name, spec.job_type, "", "", "NO DATA", "no report yet")
+    latest = max(mine, key=lambda r: _parse(r.completion_time))
+    flag = {"failed": "FAILED", "warning": "WARNING"}.get(latest.status.strip().lower(), "OK")
+    return JobStatus(spec.name, spec.job_type, latest.completion_time, latest.status, flag,
+                     "" if flag == "OK" else latest.notes.split(" | last-file=")[0])
+
+
 def compute_status(spec: JobSpec, rows: list[RunLogRow], now: datetime | None = None) -> JobStatus:
     now = now or datetime.now(timezone.utc)
     if spec.job_type == "event":
         return JobStatus(spec.name, spec.job_type, "", "", "OK", "event log (no schedule)")
+    if spec.job_type == "state":
+        return compute_state_status(spec, rows)
     if spec.job_type == "scheduled":
         return compute_scheduled_status(spec, rows, now)
     return compute_frequent_status(spec, rows, now)
